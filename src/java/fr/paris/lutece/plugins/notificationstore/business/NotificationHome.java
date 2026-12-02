@@ -160,6 +160,34 @@ public final class NotificationHome
     }
 
     /**
+     * Find a page of the notifications matching the filter, ordered from the most recent to the oldest
+     *
+     * @param filter
+     *            the filter
+     * @param nLimit
+     *            the maximum number of notifications to return (must be strictly positive)
+     * @param nOffset
+     *            the number of notifications to skip (must be positive)
+     * @return the notification list
+     */
+    public static List<Notification> findByFilter( NotificationFilter filter, int nLimit, int nOffset )
+    {
+        return ( (NotificationDAO) _dao ).loadByFilter( filter, nLimit, nOffset );
+    }
+
+    /**
+     * Count the notifications matching the filter
+     *
+     * @param filter
+     *            the filter
+     * @return the number of notifications
+     */
+    public static int countByFilter( NotificationFilter filter )
+    {
+        return ( (NotificationDAO) _dao ).countByFilter( filter );
+    }
+
+    /**
      * Find the notifications according to the filter
      *
      * @param notificationFilter

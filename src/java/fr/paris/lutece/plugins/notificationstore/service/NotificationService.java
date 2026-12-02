@@ -44,6 +44,7 @@ import fr.paris.lutece.plugins.grubusiness.business.demand.IDemandServiceProvide
 import fr.paris.lutece.plugins.grubusiness.business.demand.TemporaryStatus;
 import fr.paris.lutece.plugins.grubusiness.business.notification.*;
 import fr.paris.lutece.plugins.grubusiness.business.web.rs.EnumGenericStatus;
+import fr.paris.lutece.plugins.grubusiness.business.web.rs.NotificationResult;
 import fr.paris.lutece.plugins.grubusiness.service.notification.INotifierServiceProvider;
 import fr.paris.lutece.plugins.grubusiness.service.notification.NotificationException;
 import fr.paris.lutece.plugins.identitystore.web.exception.IdentityStoreException;
@@ -342,6 +343,43 @@ public class NotificationService
 
         return NotificationHome.findByFilter( filter ).stream( ).findFirst( ).orElse( null );
 
+    }
+
+    /**
+     * Get a page of the last notifications of a customer, ordered from the most recent to the oldest
+     *
+     * @param strCustomerId
+     *            the customer id
+     * @param notificationType
+     *            the notification type to filter on, ignored if null
+     * @param nLimit
+     *            the page size (must be strictly positive), capped by the pagination limit property
+     * @param nOffset
+     *            the number of notifications to skip (must be positive)
+     * @return the result with the notifications of the page and the pagination data (total, page index, paginator)
+     */
+    public NotificationResult getLastNotifications( String strCustomerId, EnumNotificationType notificationType, int nLimit, int nOffset )
+    {
+        int nPageSize = Math.min( nLimit, AppPropertiesService.getPropertyInt( NotificationStoreConstants.PROPERTY_PAGINATION_LIMIT_LAST_NOTIFICATIONS,
+                NotificationStoreConstants.DEFAULT_PAGINATION_LIMIT_LAST_NOTIFICATIONS ) );
+
+        NotificationFilter filter = new NotificationFilter( );
+        filter.setCustomerId( strCustomerId );
+        if ( notificationType != null )
+        {
+            filter.getListNotificationType( ).add( notificationType );
+        }
+
+        int nTotal = NotificationHome.countByFilter( filter );
+        int nPage = nOffset / nPageSize + 1;
+
+        NotificationResult result = new NotificationResult( );
+        result.setNotifications( nOffset < nTotal ? NotificationHome.findByFilter( filter, nPageSize, nOffset ) : new ArrayList<>( ) );
+        result.setNumberResult( nTotal );
+        result.setIndex( String.valueOf( nPage ) );
+        result.setPaginator( nPage + "/" + Math.max( 1, ( nTotal + nPageSize - 1 ) / nPageSize ) );
+
+        return result;
     }
 
     /**

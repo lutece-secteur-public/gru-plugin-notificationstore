@@ -42,9 +42,12 @@ import fr.paris.lutece.plugins.grubusiness.business.notification.MyDashboardNoti
 import fr.paris.lutece.plugins.grubusiness.business.notification.EmailAddress;
 import fr.paris.lutece.plugins.grubusiness.business.notification.EmailNotification;
 import fr.paris.lutece.plugins.grubusiness.business.notification.INotificationDAO;
+import fr.paris.lutece.plugins.grubusiness.business.notification.EnumNotificationType;
 import fr.paris.lutece.plugins.grubusiness.business.notification.Notification;
 import fr.paris.lutece.plugins.grubusiness.business.notification.NotificationFilter;
 import fr.paris.lutece.plugins.grubusiness.business.notification.SMSNotification;
+import fr.paris.lutece.plugins.notificationstore.service.DemandService;
+import fr.paris.lutece.portal.service.spring.SpringContextService;
 import fr.paris.lutece.test.LuteceTestCase;
 import static org.hamcrest.CoreMatchers.is;
 import static org.junit.Assert.assertEquals;
@@ -82,6 +85,8 @@ public class NotificationDAOTest extends LuteceTestCase
     private static final String SMS_NOTIFICATION_PHONE_NUMBER_1 = "SmsPhoneNumber1";
     private static final String CUSTOMER_ID_1 = "CustomerId1";
     private static final String CUSTOMER_ID_2 = "CustomerId2";
+    private static final String CUSTOMER_LAST = "CustomerLast";
+    private static final String CUSTOMER_OTHER = "CustomerOther";
     private static final String CUSTOMER_EMAIL_NOTIFICATION_SENDER_EMAIL_1 = "CustomerEmailSenderEmail1";
     private static final String CUSTOMER_EMAIL_NOTIFICATION_SENDER_NAME_1 = "CustomerEmailSenderName1";
     private static final String CUSTOMER_EMAIL_NOTIFICATION_SUBJECT_1 = "CustomerEmailSubject1";
@@ -487,5 +492,99 @@ public class NotificationDAOTest extends LuteceTestCase
 
         _demandDAO.delete( DEMAND_ID_1, DEMAND_TYPE_ID_1, CUSTOMER_ID_1 );
         _demandDAO.delete( DEMAND_ID_2, DEMAND_TYPE_ID_2, CUSTOMER_ID_2 );
+    }
+
+    /**
+     * Test loadByFilter with limit and offset and countByFilter : notifications of a customer, most recent first, with notification type filter and
+     * pagination
+     */
+    public void testLoadByFilterWithLimit( )
+    {
+        // Removes demands, notifications, contents and their files (also leftovers of a previous failed run)
+        DemandService demandService = SpringContextService.getBean( "notificationstore.demandService" );
+        demandService.deleteAllDemandByCustomerId( CUSTOMER_LAST );
+        demandService.deleteAllDemandByCustomerId( CUSTOMER_OTHER );
+
+        try
+        {
+            NotificationDAO notificationDAO = new NotificationDAO( );
+            Demand demandType1 = insertDemand( "LAST_1", DEMAND_TYPE_ID_1, CUSTOMER_LAST );
+            Demand demandType2 = insertDemand( "LAST_2", DEMAND_TYPE_ID_2, CUSTOMER_LAST );
+            Demand demandOtherCustomer = insertDemand( "LAST_3", DEMAND_TYPE_ID_1, CUSTOMER_OTHER );
+
+            insertNotification( demandType1, 1000L, true );
+            insertNotification( demandType2, 2000L, false );
+            insertNotification( demandType1, 3000L, true );
+            insertNotification( demandOtherCustomer, 4000L, true );
+
+            NotificationFilter filter = new NotificationFilter( );
+            filter.setCustomerId( CUSTOMER_LAST );
+            assertEquals( 3, notificationDAO.countByFilter( filter ) );
+
+            // first page : demand and content loaded, notification without content included
+            List<Notification> listNotifications = notificationDAO.loadByFilter( filter, 2, 0 );
+            assertEquals( 2, listNotifications.size( ) );
+            assertEquals( 3000L, (long) listNotifications.get( 0 ).getDate( ) );
+            assertEquals( "LAST_1", listNotifications.get( 0 ).getDemand( ).getId( ) );
+            assertEquals( "REF_LAST_1", listNotifications.get( 0 ).getDemand( ).getReference( ) );
+            assertEquals( CUSTOMER_LAST, listNotifications.get( 0 ).getDemand( ).getCustomer( ).getCustomerId( ) );
+            assertEquals( BACKOFFICE_NOTIFICATION_MESSAGE_1, listNotifications.get( 0 ).getBackofficeNotification( ).getMessage( ) );
+            assertEquals( DEMAND_TYPE_ID_2, listNotifications.get( 1 ).getDemand( ).getTypeId( ) );
+            assertNull( listNotifications.get( 1 ).getBackofficeNotification( ) );
+
+            // second page
+            listNotifications = notificationDAO.loadByFilter( filter, 2, 2 );
+            assertEquals( 1, listNotifications.size( ) );
+            assertEquals( 1000L, (long) listNotifications.get( 0 ).getDate( ) );
+
+            // after the last page
+            assertTrue( notificationDAO.loadByFilter( filter, 2, 3 ).isEmpty( ) );
+
+            // notification type filter : notification without content and notifications of other customers excluded
+            filter.getListNotificationType( ).add( EnumNotificationType.BACKOFFICE );
+            assertEquals( 2, notificationDAO.countByFilter( filter ) );
+            listNotifications = notificationDAO.loadByFilter( filter, 10, 0 );
+            assertEquals( 2, listNotifications.size( ) );
+            assertEquals( 3000L, (long) listNotifications.get( 0 ).getDate( ) );
+            assertEquals( 1000L, (long) listNotifications.get( 1 ).getDate( ) );
+            filter.getListNotificationType( ).clear( );
+            filter.getListNotificationType( ).add( EnumNotificationType.MYDASHBOARD );
+            assertEquals( 0, notificationDAO.countByFilter( filter ) );
+            assertTrue( notificationDAO.loadByFilter( filter, 10, 0 ).isEmpty( ) );
+        }
+        finally
+        {
+            demandService.deleteAllDemandByCustomerId( CUSTOMER_LAST );
+            demandService.deleteAllDemandByCustomerId( CUSTOMER_OTHER );
+        }
+    }
+
+    private Demand insertDemand( String strDemandId, String strDemandTypeId, String strCustomerId )
+    {
+        Demand demand = new Demand( );
+        demand.setId( strDemandId );
+        demand.setTypeId( strDemandTypeId );
+        demand.setReference( "REF_" + strDemandId );
+        Customer customer = new Customer( );
+        customer.setCustomerId( strCustomerId );
+        demand.setCustomer( customer );
+        _demandDAO.insert( demand );
+
+        return demand;
+    }
+
+    private void insertNotification( Demand demand, long lDate, boolean bWithContent )
+    {
+        Notification notification = new Notification( );
+        notification.setDemand( demand );
+        notification.setDate( lDate );
+        if ( bWithContent )
+        {
+            BackofficeNotification backofficeNotification = new BackofficeNotification( );
+            backofficeNotification.setMessage( BACKOFFICE_NOTIFICATION_MESSAGE_1 );
+            notification.setBackofficeNotification( backofficeNotification );
+        }
+        _notificationDAO.insert( notification );
+        NotificationContentHome.create( notification );
     }
 }
