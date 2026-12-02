@@ -38,6 +38,7 @@ PRIMARY KEY (id)
 );
 CREATE INDEX notificationstore_notification_index on notificationstore_notification ( demand_type_id, customer_id,demand_id );
 CREATE INDEX idx_notificationstore_notification_date on notificationstore_notification (date ASC, demand_type_id ASC) ;
+CREATE INDEX idx_notificationstore_notification_customer_date on notificationstore_notification (customer_id, date, id) ;
 
 DROP TABLE IF EXISTS notificationstore_notification_event;
 CREATE TABLE notificationstore_notification_event (

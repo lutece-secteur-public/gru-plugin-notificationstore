@@ -93,6 +93,8 @@ public final class NotificationDAO implements INotificationDAO
     private static final String SQL_QUERY_FILTER_WHERE_DEMANDTYPEID = " demand_type_id = ? ";
     private static final String SQL_QUERY_FILTER_WHERE_CUSTOMERID = " customer_id = ? ";
     private static final String SQL_QUERY_FILTER_ORDER = " ORDER BY id ASC";
+    private static final String SQL_QUERY_FILTER_ORDER_DATE_DESC_LIMIT = " ORDER BY date desc, id desc LIMIT ? OFFSET ?";
+    private static final String SQL_QUERY_FILTER_COUNT_BASE = "SELECT count(*) FROM notificationstore_notification ";
     private static final String SQL_QUERY_FILTER_WHERE_START_DATE = " date >= ? ";
     private static final String SQL_QUERY_FILTER_WHERE_END_DATE = " date <= ? ";
     private static final String SQL_QUERY_AND = " AND ";
@@ -154,7 +156,7 @@ public final class NotificationDAO implements INotificationDAO
     @Override
     public List<Notification> loadByFilter( NotificationFilter notificationFilter )
     {
-        String strSQL = getFilterCriteriaClauses( SQL_QUERY_FILTER_SELECT_BASE, notificationFilter );
+        String strSQL = getFilterCriteriaClauses( SQL_QUERY_FILTER_SELECT_BASE, notificationFilter ) + SQL_QUERY_FILTER_ORDER;
 
         try ( DAOUtil daoUtil = new DAOUtil( strSQL, NotificationStorePlugin.getPlugin( ) ) )
         {
@@ -167,12 +169,60 @@ public final class NotificationDAO implements INotificationDAO
     }
 
     /**
+     * Load a page of the notifications matching the filter, ordered from the most recent to the oldest
+     *
+     * @param notificationFilter
+     *            the filter
+     * @param nLimit
+     *            the maximum number of notifications to return (must be strictly positive)
+     * @param nOffset
+     *            the number of notifications to skip (must be positive)
+     * @return the notification list
+     */
+    public List<Notification> loadByFilter( NotificationFilter notificationFilter, int nLimit, int nOffset )
+    {
+        String strSQL = getFilterCriteriaClauses( SQL_QUERY_FILTER_SELECT_BASE, notificationFilter ) + SQL_QUERY_FILTER_ORDER_DATE_DESC_LIMIT;
+
+        try ( DAOUtil daoUtil = new DAOUtil( strSQL, NotificationStorePlugin.getPlugin( ) ) )
+        {
+            int nIndex = addFilterCriteriaValues( daoUtil, notificationFilter );
+            daoUtil.setInt( nIndex++, nLimit );
+            daoUtil.setInt( nIndex, nOffset );
+
+            daoUtil.executeQuery( );
+
+            return getNotificationsFromDao( daoUtil, notificationFilter );
+        }
+    }
+
+    /**
+     * Count the notifications matching the filter
+     *
+     * @param notificationFilter
+     *            the filter
+     * @return the number of notifications
+     */
+    public int countByFilter( NotificationFilter notificationFilter )
+    {
+        String strSQL = getFilterCriteriaClauses( SQL_QUERY_FILTER_COUNT_BASE, notificationFilter );
+
+        try ( DAOUtil daoUtil = new DAOUtil( strSQL, NotificationStorePlugin.getPlugin( ) ) )
+        {
+            addFilterCriteriaValues( daoUtil, notificationFilter );
+
+            daoUtil.executeQuery( );
+
+            return daoUtil.next( ) ? daoUtil.getInt( 1 ) : 0;
+        }
+    }
+
+    /**
      * {@inheritDoc}
      */
     @Override
     public List<Integer> loadIdsByFilter( NotificationFilter notificationFilter )
     {
-        String strSQL = getFilterCriteriaClauses( SQL_QUERY_FILTER_SELECT_ID_BASE, notificationFilter );
+        String strSQL = getFilterCriteriaClauses( SQL_QUERY_FILTER_SELECT_ID_BASE, notificationFilter ) + SQL_QUERY_FILTER_ORDER;
         List<Integer> listIds = new ArrayList<>( );
 
         try ( DAOUtil daoUtil = new DAOUtil( strSQL, NotificationStorePlugin.getPlugin( ) ) )
@@ -285,17 +335,15 @@ public final class NotificationDAO implements INotificationDAO
             hasOneWhere = true;
         }
 
-        // ORDER
-        sbQuery.append( SQL_QUERY_FILTER_ORDER );
-
         return sbQuery.toString( );
     }
 
     /**
      * @param daoUtil
      * @param notificationFilter
+     * @return the index of the next parameter
      */
-    private void addFilterCriteriaValues( DAOUtil daoUtil, NotificationFilter notificationFilter )
+    private int addFilterCriteriaValues( DAOUtil daoUtil, NotificationFilter notificationFilter )
     {
         int nIndex = 1;
 
@@ -326,6 +374,8 @@ public final class NotificationDAO implements INotificationDAO
         {
             daoUtil.setTimestamp( nIndex++, new Timestamp( notificationFilter.getEndDate( ) ) );
         }
+
+        return nIndex;
     }
 
     /**
