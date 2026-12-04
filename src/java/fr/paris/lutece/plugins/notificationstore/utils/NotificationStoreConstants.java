@@ -51,11 +51,13 @@ public class NotificationStoreConstants
     public static final String PATH_TYPE_NOTIFICATION = "notificationType";
     public static final String PATH_ID = "/{" + NotificationStoreConstants.ID + "}";
     public static final String PATH_CUSTOMER_ID = "/{" + NotificationStoreConstants.QUERY_PARAM_CUSTOMER_ID + "}";
+    public static final String PATH_LAST = "/last";
 
     public static final String ID = "id";
 
     public static final String QUERY_PARAM_INDEX = "index";
     public static final String QUERY_PARAM_LIMIT = "limitResult";
+    public static final String QUERY_PARAM_OFFSET = "offset";
     public static final String QUERY_PARAM_ID_DEMAND_TYPE = "idDemandType";
     public static final String QUERY_PARAM_LIST_IDS_DEMAND_TYPE = "listIdsDemandType";
     public static final String QUERY_PARAM_CUSTOMER_ID = "customerId";
@@ -90,6 +92,9 @@ public class NotificationStoreConstants
     // PROPERTIES
     /** The Constant LIMIT_DEMAND_API_REST. */
     public static final String LIMIT_DEMAND_API_REST = "notificationstore.api.rest.limit.demand";
+    /** Default and maximum number of notifications returned by the last notifications API */
+    public static final String PROPERTY_PAGINATION_LIMIT_LAST_NOTIFICATIONS = "notificationstore.api.rest.lastNotifications.paginationLimit";
+    public static final int DEFAULT_PAGINATION_LIMIT_LAST_NOTIFICATIONS = 20;
     public static final String PROPERTY_COMPRESS_NOTIFICATION = "notificationstore.notification.compress";
     public static final String PROPERTY_CONSIDER_GUID_AS_CUSTOMER_ID = "notificationstore.notification.considerGuidAsCuid";
 
@@ -97,6 +102,9 @@ public class NotificationStoreConstants
     public static final String MESSAGE_ERROR_DEMAND = "Parameter customerId is mandatory";
     public static final String MESSAGE_ERROR_STATUS = "Parameters customerId and listStatus are mandatory ( can separated status by ,)";
     public static final String MESSAGE_ERROR_NOTIF = "Parameters idDemand, customerId and idDemandType are mandatory ";
+    public static final String MESSAGE_ERROR_INVALID_LIMIT_FORMAT = "Parameter limitResult must be a strictly positive integer";
+    public static final String MESSAGE_ERROR_INVALID_OFFSET_FORMAT = "Parameter offset must be a positive integer";
+    public static final String MESSAGE_ERROR_INVALID_NOTIFICATION_TYPE = "Parameter notificationType has an unknown value";
     public static final String MESSAGE_ALL_REQUIRED = "All attributes are required";
     public static final String MESSAGE_ERROR_NOT_FOUND_RESOURCE = "Resource not found";
     public static final String MESSAGE_ERROR_DEMAND_TYPE_ID_USED = "This DemandTypeId is used by existing notifications";
