@@ -47,7 +47,9 @@ import javax.ws.rs.QueryParam;
 import javax.ws.rs.core.MediaType;
 import javax.ws.rs.core.Response;
 
+import org.apache.commons.lang3.EnumUtils;
 import org.apache.commons.lang3.StringUtils;
+import org.apache.commons.lang3.math.NumberUtils;
 
 import fr.paris.lutece.plugins.grubusiness.business.notification.EnumNotificationType;
 import fr.paris.lutece.plugins.grubusiness.business.notification.Notification;
@@ -198,6 +200,81 @@ public class NotificationRestService
 
             return Response.status( Response.Status.BAD_REQUEST ).entity( NotificationStoreUtils.convertToJsonString( result ) ).build( );
         }
+    }
+
+    /**
+     * Gets the last notifications of a customer, ordered from the most recent to the oldest, with an optional notification type filter and pagination. The number
+     * of notifications is capped by the property notificationstore.api.rest.lastNotifications.paginationLimit, also used when no limit is given.
+     *
+     * @param strCustomerId
+     *            the customer id (mandatory)
+     * @param strNotificationType
+     *            the notification type to filter on, for example MYDASHBOARD (optional)
+     * @param strLimitResult
+     *            the number of notifications to return (optional, strictly positive integer)
+     * @param strOffset
+     *            the number of notifications to skip (optional, positive integer, 0 by default)
+     * @return the notifications, or a bad request response if a parameter is missing or invalid
+     */
+    @GET
+    @Path( NotificationStoreConstants.PATH_NOTIFICATION + NotificationStoreConstants.PATH_LAST )
+    @Produces( MediaType.APPLICATION_JSON )
+    @ApiOperation( value = "Get the last notifications of a customer, paginated, optionally filtered by notification type", response = NotificationResult.class )
+    @ApiResponses( value = {
+            @ApiResponse( code = 200, message = "Success" ), @ApiResponse( code = 400, message = "Bad request or missing mandatory parameters" )
+    } )
+    public Response getLastNotifications(
+            @ApiParam( name = NotificationStoreConstants.QUERY_PARAM_CUSTOMER_ID, value = SwaggerConstants.QUERY_PARAM_CUSTOMER_ID_DESCRIPTION, required = true ) @QueryParam( NotificationStoreConstants.QUERY_PARAM_CUSTOMER_ID ) String strCustomerId,
+            @ApiParam( name = NotificationStoreConstants.QUERY_PARAM_NOTIFICATION_TYPE, value = SwaggerConstants.QUERY_PARAM_NOTIFICATION_TYPE_DESCRIPTION ) @QueryParam( NotificationStoreConstants.QUERY_PARAM_NOTIFICATION_TYPE ) String strNotificationType,
+            @ApiParam( name = NotificationStoreConstants.QUERY_PARAM_LIMIT, value = SwaggerConstants.QUERY_PARAM_LIMIT_DESCRIPTION ) @QueryParam( NotificationStoreConstants.QUERY_PARAM_LIMIT ) String strLimitResult,
+            @ApiParam( name = NotificationStoreConstants.QUERY_PARAM_OFFSET, value = SwaggerConstants.QUERY_PARAM_OFFSET_DESCRIPTION ) @QueryParam( NotificationStoreConstants.QUERY_PARAM_OFFSET ) String strOffset )
+    {
+        NotificationResult result = new NotificationResult( );
+
+        if ( StringUtils.isEmpty( strCustomerId ) )
+        {
+            result.setStatus( ResponseStatusFactory.badRequest( ).setMessage( NotificationStoreConstants.MESSAGE_ERROR_DEMAND )
+                    .setMessageKey( SearchResult.ERROR_FIELD_MANDATORY ) );
+
+            return Response.status( Response.Status.BAD_REQUEST ).entity( NotificationStoreUtils.convertToJsonString( result ) ).build( );
+        }
+
+        // no limit given : the pagination limit applies
+        int nLimit = StringUtils.isEmpty( strLimitResult ) ? Integer.MAX_VALUE : NumberUtils.toInt( strLimitResult, -1 );
+        if ( nLimit <= 0 )
+        {
+            result.setStatus( ResponseStatusFactory.badRequest( ).setMessage( NotificationStoreConstants.MESSAGE_ERROR_INVALID_LIMIT_FORMAT )
+                    .setMessageKey( SearchResult.ERROR_FIELD_WRONG_VALUE ) );
+
+            return Response.status( Response.Status.BAD_REQUEST ).entity( NotificationStoreUtils.convertToJsonString( result ) ).build( );
+        }
+
+        int nOffset = StringUtils.isEmpty( strOffset ) ? 0 : NumberUtils.toInt( strOffset, -1 );
+        if ( nOffset < 0 )
+        {
+            result.setStatus( ResponseStatusFactory.badRequest( ).setMessage( NotificationStoreConstants.MESSAGE_ERROR_INVALID_OFFSET_FORMAT )
+                    .setMessageKey( SearchResult.ERROR_FIELD_WRONG_VALUE ) );
+
+            return Response.status( Response.Status.BAD_REQUEST ).entity( NotificationStoreUtils.convertToJsonString( result ) ).build( );
+        }
+
+        EnumNotificationType notificationType = null;
+        if ( StringUtils.isNotEmpty( strNotificationType ) )
+        {
+            notificationType = EnumUtils.getEnum( EnumNotificationType.class, strNotificationType );
+            if ( notificationType == null )
+            {
+                result.setStatus( ResponseStatusFactory.badRequest( ).setMessage( NotificationStoreConstants.MESSAGE_ERROR_INVALID_NOTIFICATION_TYPE )
+                        .setMessageKey( SearchResult.ERROR_FIELD_WRONG_VALUE ) );
+
+                return Response.status( Response.Status.BAD_REQUEST ).entity( NotificationStoreUtils.convertToJsonString( result ) ).build( );
+            }
+        }
+
+        result = NotificationService.instance( ).getLastNotifications( strCustomerId, notificationType, nLimit, nOffset );
+        result.setStatus( ResponseStatusFactory.ok( ) );
+
+        return Response.status( Response.Status.OK ).entity( NotificationStoreUtils.convertToJsonString( result ) ).build( );
     }
 
     /**

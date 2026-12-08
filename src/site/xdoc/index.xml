@@ -78,6 +78,11 @@
                             <td><code>10</code></td>
                             <td>Maximum number of demands returned per page by the REST APIs.</td>
                         </tr>
+                        <tr>
+                            <td><code>notificationstore.api.rest.lastNotifications.paginationLimit</code></td>
+                            <td><code>20</code></td>
+                            <td>Default and maximum number of notifications returned by the REST API <code>/notification/last</code> (used when <code>limitResult</code> is missing, <code>limitResult</code> is capped to this value).</td>
+                        </tr>
                     </tbody>
                 </table>
             </subsection>
