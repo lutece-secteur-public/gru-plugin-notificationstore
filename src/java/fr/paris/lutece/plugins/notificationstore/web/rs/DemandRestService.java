@@ -55,14 +55,12 @@ import javax.ws.rs.core.Response;
 import org.apache.commons.lang3.StringUtils;
 
 import fr.paris.lutece.plugins.grubusiness.business.demand.Demand;
-import fr.paris.lutece.plugins.grubusiness.business.demand.IDemandServiceProvider;
 import fr.paris.lutece.plugins.grubusiness.business.web.rs.DemandDisplay;
 import fr.paris.lutece.plugins.grubusiness.business.web.rs.DemandResult;
 import fr.paris.lutece.plugins.grubusiness.business.web.rs.EnumGenericStatus;
 import fr.paris.lutece.plugins.grubusiness.business.web.rs.SearchResult;
 import fr.paris.lutece.plugins.grubusiness.business.web.rs.responseStatus.ResponseStatusFactory;
-import fr.paris.lutece.plugins.notificationstore.business.DemandHome;
-import fr.paris.lutece.plugins.notificationstore.business.DemandTypeHome;
+import fr.paris.lutece.plugins.notificationstore.service.DemandService;
 import fr.paris.lutece.plugins.notificationstore.utils.NotificationStoreConstants;
 import fr.paris.lutece.plugins.notificationstore.utils.NotificationStoreUtils;
 import fr.paris.lutece.plugins.notificationstore.web.rs.swagger.SwaggerConstants;
@@ -92,7 +90,7 @@ public class DemandRestService
 
     @Inject
     @Named( "notificationstore.demandService" )
-    private IDemandServiceProvider _demandService;
+    private DemandService _demandService;
 
     /**
      * Return list of demand
@@ -137,7 +135,7 @@ public class DemandRestService
             return Response.status( Response.Status.BAD_REQUEST ).entity( NotificationStoreUtils.convertToJsonString( result ) ).build( );
         }
 
-        List<Integer> listIds = DemandHome.getIdsByCustomerIdAndDemandTypeId( strCustomerId, strNotificationType, strIdDemandType, strDirectionDateOrderBy );
+        List<Integer> listIds = _demandService.getIdsByCustomerIdAndDemandTypeId( strCustomerId, strNotificationType, strIdDemandType, strDirectionDateOrderBy );
         return getResponse( result, nIndex, nDefaultItemsPerPage, listIds );
     }
 
@@ -183,7 +181,7 @@ public class DemandRestService
         }
         if ( StringUtils.isNotEmpty( strCategoryCode ) )
         {
-            DemandTypeHome.getDemandTypesListByCategoryCode( strCategoryCode ).stream( ).forEach( dt -> sbIdsTypeDemand.append( dt.getIdDemandType( ) + "," ) );
+            _demandService.getDemandTypesListByCategoryCode( strCategoryCode ).stream( ).forEach( dt -> sbIdsTypeDemand.append( dt.getIdDemandType( ) + "," ) );
         }
 
         // If no request type is found for the parameter category
@@ -204,7 +202,7 @@ public class DemandRestService
         }
 
         List<String> listStatus = Arrays.asList( strListStatus.split( "," ) );
-        List<Integer> listIds = DemandHome.getIdsByStatus( strCustomerId, listStatus, strNotificationType, sbIdsTypeDemand.toString( ) );
+        List<Integer> listIds = _demandService.getIdsByStatus( strCustomerId, listStatus, strNotificationType, sbIdsTypeDemand.toString( ) );
 
         return getResponse( result, nIndex, nDefaultItemsPerPage, listIds );
     }
@@ -270,7 +268,7 @@ public class DemandRestService
     private List<DemandDisplay> getListDemandDisplay( List<Integer> listIds )
     {
         List<DemandDisplay> listDemandDisplay = new ArrayList<>( );
-        List<Demand> listDemand = DemandHome.getByIds( listIds );
+        List<Demand> listDemand = _demandService.getByIds( listIds );
 
         for ( Demand demand : listDemand )
         {

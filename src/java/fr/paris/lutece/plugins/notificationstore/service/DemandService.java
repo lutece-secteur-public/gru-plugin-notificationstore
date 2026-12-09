@@ -79,6 +79,8 @@ public class DemandService extends AbstractCacheableService implements IDemandSe
     private static final String DEMAND_TYPE_CACHE_PREFIX = "DEMAND_TYPE_";
     private static final String DEMAND_TYPE_LIST_CACHE_KEY = "DEMAND_TYPE_LIST";
 
+    public static final String METADATA_DEMAND_TYPE_LABEL = "demandTypeLabel";
+
     /**
      * Constructor
      * 
@@ -375,6 +377,96 @@ public class DemandService extends AbstractCacheableService implements IDemandSe
     public List<Integer> getIdsByCustomerIdAndDemandTypeId( String strCustomerId, String strNotificationType, String strIdDemandType )
     {
         return _demandDao.loadIdsByCustomerIdAndIdDemandType( strCustomerId, strNotificationType, strIdDemandType );
+    }
+
+    /**
+     * get demand Ids by CustomerId and DemandTypeId, ordered by notification date
+     *
+     * @param strCustomerId
+     *            the customer id
+     * @param strNotificationType
+     *            the notification type
+     * @param strIdDemandType
+     *            the demand type id (optional, can be null)
+     * @param strDirectionDateOrderBy
+     *            the sort direction (ASC, DESC or empty)
+     * @return the demand id list
+     */
+    public List<Integer> getIdsByCustomerIdAndDemandTypeId( String strCustomerId, String strNotificationType, String strIdDemandType,
+            String strDirectionDateOrderBy )
+    {
+        return DemandHome.getIdsByCustomerIdAndDemandTypeId( strCustomerId, strNotificationType, strIdDemandType, strDirectionDateOrderBy );
+    }
+
+    /**
+     * get demand Ids by status
+     *
+     * @param strCustomerId
+     *            the customer id
+     * @param listStatus
+     *            the status list
+     * @param strNotificationType
+     *            the notification type
+     * @param strIdDemandTypes
+     *            the demand type ids, comma separated
+     * @return the demand id list
+     */
+    public List<Integer> getIdsByStatus( String strCustomerId, List<String> listStatus, String strNotificationType, String strIdDemandTypes )
+    {
+        return DemandHome.getIdsByStatus( strCustomerId, listStatus, strNotificationType, strIdDemandTypes );
+    }
+
+    /**
+     * get demands by ids, with the demand type label in the metadata
+     *
+     * @param listIds
+     *            the demand ids
+     * @return the demand list
+     */
+    public List<Demand> getByIds( List<Integer> listIds )
+    {
+        List<Demand> listDemand = DemandHome.getByIds( listIds );
+        listDemand.forEach( this::addDemandTypeLabel );
+
+        return listDemand;
+    }
+
+    /**
+     * get demand types of a category
+     *
+     * @param strCategoryCode
+     *            the category code
+     * @return the demand type list
+     */
+    public List<DemandType> getDemandTypesListByCategoryCode( String strCategoryCode )
+    {
+        return DemandTypeHome.getDemandTypesListByCategoryCode( strCategoryCode );
+    }
+
+    /**
+     * Adds the demand type label in the demand metadata (key {@link #METADATA_DEMAND_TYPE_LABEL}). Does nothing if the demand type is unknown.
+     *
+     * @param demand
+     *            the demand
+     */
+    public void addDemandTypeLabel( Demand demand )
+    {
+        getDemandType( demand.getTypeId( ) ).ifPresent( dt -> demand.addMetaData( METADATA_DEMAND_TYPE_LABEL, dt.getLabel( ) ) );
+    }
+
+    /**
+     * Updates a demand type and resets the demand type cache
+     *
+     * @param demandType
+     *            the demand type
+     * @return the updated demand type
+     */
+    public DemandType updateDemandType( DemandType demandType )
+    {
+        DemandType updated = DemandTypeHome.update( demandType );
+        resetCache( );
+
+        return updated;
     }
 
     @Override

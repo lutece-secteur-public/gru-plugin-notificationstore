@@ -55,7 +55,6 @@ import fr.paris.lutece.plugins.grubusiness.business.notification.NotificationFil
 import fr.paris.lutece.plugins.grubusiness.business.web.rs.NotificationResult;
 import fr.paris.lutece.plugins.grubusiness.business.web.rs.SearchResult;
 import fr.paris.lutece.plugins.grubusiness.business.web.rs.responseStatus.ResponseStatusFactory;
-import fr.paris.lutece.plugins.notificationstore.business.NotificationHome;
 import fr.paris.lutece.plugins.notificationstore.service.NotificationService;
 import fr.paris.lutece.plugins.notificationstore.utils.NotificationStoreConstants;
 import fr.paris.lutece.plugins.notificationstore.utils.NotificationStoreUtils;
@@ -183,7 +182,7 @@ public class NotificationRestService
                 filter.getListNotificationType( ).add( EnumNotificationType.valueOf( strNotificationType ) );
             }
 
-            List<Notification> notifications = NotificationHome.getByDemandIdTypeIdCustomerId( strIdDemand, strIdDemandType, strCustomerId, filter );
+            List<Notification> notifications = NotificationService.instance( ).getByDemandIdTypeIdCustomerId( strIdDemand, strIdDemandType, strCustomerId, filter );
 
             result.setNotifications( notifications );
             result.setStatus( ResponseStatusFactory.ok( ) );
@@ -251,7 +250,7 @@ public class NotificationRestService
             filter.getListNotificationType( ).add( EnumNotificationType.valueOf( strNotificationType ) );
         }
 
-        List<Notification> notifications = NotificationHome.getByDemandListAndCustomerId( listDemandPairs, strCustomerId, filter );
+        List<Notification> notifications = NotificationService.instance( ).getByDemandListAndCustomerId( listDemandPairs, strCustomerId, filter );
 
         result.setNotifications( notifications );
         result.setStatus( ResponseStatusFactory.ok( ) );
