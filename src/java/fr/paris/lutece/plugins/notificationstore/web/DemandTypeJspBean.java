@@ -37,11 +37,13 @@ import com.google.common.html.HtmlEscapers;
 import fr.paris.lutece.plugins.grubusiness.business.demand.DemandType;
 import fr.paris.lutece.plugins.notificationstore.business.DemandCategoryHome;
 import fr.paris.lutece.plugins.notificationstore.business.DemandTypeHome;
+import fr.paris.lutece.plugins.notificationstore.service.DemandService;
 import fr.paris.lutece.plugins.notificationstore.utils.NotificationStoreUtils;
 import fr.paris.lutece.portal.service.admin.AccessDeniedException;
 import fr.paris.lutece.portal.service.message.AdminMessage;
 import fr.paris.lutece.portal.service.message.AdminMessageService;
 import fr.paris.lutece.portal.service.security.SecurityTokenService;
+import fr.paris.lutece.portal.service.spring.SpringContextService;
 import fr.paris.lutece.portal.service.util.AppException;
 import fr.paris.lutece.portal.util.mvc.admin.annotations.Controller;
 import fr.paris.lutece.portal.util.mvc.commons.annotations.Action;
@@ -300,7 +302,7 @@ public class DemandTypeJspBean extends AbstractJspBean<Integer, DemandType>
             return redirect( request, VIEW_MODIFY_DEMANDTYPE, PARAMETER_ID_DEMANDTYPE, _demandtype.getId( ) );
         }
 
-        DemandTypeHome.update(_demandtype);
+        SpringContextService.<DemandService> getBean( "notificationstore.demandService" ).updateDemandType( _demandtype );
 
         addInfo( INFO_DEMANDTYPE_UPDATED, getLocale( ) );
         resetListId( );

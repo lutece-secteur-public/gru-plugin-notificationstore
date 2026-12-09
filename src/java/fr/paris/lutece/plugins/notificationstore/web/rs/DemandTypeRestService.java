@@ -37,6 +37,8 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Optional;
 
+import javax.inject.Inject;
+import javax.inject.Named;
 import javax.ws.rs.Consumes;
 import javax.ws.rs.DELETE;
 import javax.ws.rs.GET;
@@ -57,6 +59,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import fr.paris.lutece.plugins.grubusiness.business.demand.DemandType;
 import fr.paris.lutece.plugins.notificationstore.business.DemandTypeHome;
 import fr.paris.lutece.plugins.notificationstore.business.NotificationHome;
+import fr.paris.lutece.plugins.notificationstore.service.DemandService;
 import fr.paris.lutece.plugins.notificationstore.utils.NotificationStoreConstants;
 import fr.paris.lutece.plugins.notificationstore.web.rs.swagger.SwaggerConstants;
 import fr.paris.lutece.plugins.rest.service.RestConstants;
@@ -80,6 +83,10 @@ import io.swagger.annotations.ApiResponses;
         + NotificationStoreConstants.PATH_DEMAND_TYPE )
 public class DemandTypeRestService
 {
+
+    @Inject
+    @Named( "notificationstore.demandService" )
+    private DemandService _demandService;
 
     /**
      * Get DemandType List
@@ -197,7 +204,7 @@ public class DemandTypeRestService
             demandType.setCategory( StringUtils.isEmpty( demandtypeInput.getCategory( ) ) ? StringUtils.EMPTY : demandtypeInput.getCategory( ) );
             demandType.setMetaData( (demandtypeInput.getMetaData( ) == null ) ? new HashMap<>() : demandtypeInput.getMetaData( ) );
 
-            DemandTypeHome.update( demandType );
+            _demandService.updateDemandType( demandType );
 
             return Response.status( Response.Status.OK ).entity( JsonUtil.buildJsonResponse( new JsonResponse( demandType ) ) ).build( );
         }

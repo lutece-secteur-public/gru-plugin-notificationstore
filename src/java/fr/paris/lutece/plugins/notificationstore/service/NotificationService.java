@@ -40,7 +40,6 @@ import com.fasterxml.jackson.databind.JsonMappingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import fr.paris.lutece.plugins.grubusiness.business.customer.Customer;
 import fr.paris.lutece.plugins.grubusiness.business.demand.Demand;
-import fr.paris.lutece.plugins.grubusiness.business.demand.IDemandServiceProvider;
 import fr.paris.lutece.plugins.grubusiness.business.demand.TemporaryStatus;
 import fr.paris.lutece.plugins.grubusiness.business.notification.*;
 import fr.paris.lutece.plugins.grubusiness.business.web.rs.EnumGenericStatus;
@@ -64,6 +63,7 @@ import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 public class NotificationService
@@ -101,7 +101,7 @@ public class NotificationService
     private static final String PROPERTY_STORE_EVEN_CUSTOMER_ID_NOT_EXISTS = "notificationstore.notification.store.storeEventCustomerIdDoesNotExists";
 
     // instance variables
-    private static IDemandServiceProvider _demandService;
+    private static DemandService _demandService;
     private static NotificationService _instance;
     private static List<INotifierServiceProvider> _notifiers;
 
@@ -340,8 +340,64 @@ public class NotificationService
         filter.setEndDate( notificationDate );
         filter.getListNotificationType( ).add( EnumNotificationType.valueOf( notificationType ) );
 
-        return NotificationHome.findByFilter( filter ).stream( ).findFirst( ).orElse( null );
+        Notification notification = NotificationHome.findByFilter( filter ).stream( ).findFirst( ).orElse( null );
+        addDemandTypeLabel( notification );
 
+        return notification;
+    }
+
+    /**
+     * Get the notifications of a demand, with the demand type label in the demand metadata
+     *
+     * @param strDemandId
+     *            the demand id
+     * @param strDemandTypeId
+     *            the demand type id
+     * @param strCustomerId
+     *            the customer id
+     * @param filter
+     *            the notification filter
+     * @return the notification list
+     */
+    public List<Notification> getByDemandIdTypeIdCustomerId( String strDemandId, String strDemandTypeId, String strCustomerId, NotificationFilter filter )
+    {
+        List<Notification> notifications = NotificationHome.getByDemandIdTypeIdCustomerId( strDemandId, strDemandTypeId, strCustomerId, filter );
+        notifications.forEach( this::addDemandTypeLabel );
+
+        return notifications;
+    }
+
+    /**
+     * Get the notifications of a list of demands, with the demand type label in the demand metadata
+     *
+     * @param listDemandPairs
+     *            list of maps with keys "demandId" and "demandTypeId"
+     * @param strCustomerId
+     *            the customer id
+     * @param filter
+     *            the notification filter
+     * @return the notification list
+     */
+    public List<Notification> getByDemandListAndCustomerId( List<Map<String, String>> listDemandPairs, String strCustomerId, NotificationFilter filter )
+    {
+        List<Notification> notifications = NotificationHome.getByDemandListAndCustomerId( listDemandPairs, strCustomerId, filter );
+        notifications.forEach( this::addDemandTypeLabel );
+
+        return notifications;
+    }
+
+    /**
+     * Adds the demand type label in the metadata of the notification demand
+     *
+     * @param notification
+     *            the notification (can be null)
+     */
+    private void addDemandTypeLabel( Notification notification )
+    {
+        if ( notification != null && notification.getDemand( ) != null )
+        {
+            _demandService.addDemandTypeLabel( notification.getDemand( ) );
+        }
     }
 
     /**
