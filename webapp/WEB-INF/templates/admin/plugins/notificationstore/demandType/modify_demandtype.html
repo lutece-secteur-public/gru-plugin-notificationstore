@@ -10,11 +10,11 @@
 			<@input type="hidden" id="id" name="id" value="${demandtype.id}"/>
 			<@input type="hidden" value="${token}" name="token" />
 			
-			<@formGroup labelFor='id_demand_type' labelKey='#i18n{notificationstore.modify_demandtype.labelIdDemandType}' mandatory=true>
-				<@input type='text' id='id_demand_type' name='id_demand_type'  maxlength=255 value='${demandtype.idDemandType!\'\'}' tabIndex='0' />
+			<@formGroup labelFor='id_demand_type' labelKey='#i18n{notificationstore.modify_demandtype.labelIdDemandType}'>
+				<@input type='text' id='id_demand_type' name='id_demand_type'  maxlength=255 value='${demandtype.idDemandType!\'\'}' tabIndex='0' readonly=true />
 			</@formGroup>
-			<@formGroup labelFor='app_code' labelKey='#i18n{notificationstore.modify_demandtype.labelCode}' mandatory=true>
-				<@input type='text' id='app_code' name='app_code'  maxlength=255 value='${demandtype.appCode!\'\'}' tabIndex='0' />
+			<@formGroup labelFor='app_code' labelKey='#i18n{notificationstore.modify_demandtype.labelCode}'>
+				<@input type='text' id='app_code' name='app_code'  maxlength=255 value='${demandtype.appCode!\'\'}' tabIndex='0' readonly=true />
 			</@formGroup>
 			<@formGroup labelFor='label' labelKey='#i18n{notificationstore.modify_demandtype.labelLabel}' mandatory=true>
 				<@input type='text' id='label' name='label'  maxlength=255 value='${demandtype.label!\'\'}' tabIndex='1' />
