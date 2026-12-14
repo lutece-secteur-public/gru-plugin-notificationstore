@@ -10,7 +10,7 @@ subtype_id varchar(50) NULL,
 reference varchar(50) NOT NULL,    
 status_id int default -1 NOT NULL ,
 customer_id varchar(100) NULL,
-creation_date timestamp NOT NULL DEFAULT current_timestamp(),
+creation_date timestamp DEFAULT CURRENT_TIMESTAMP NOT NULL,
 closure_date timestamp NULL,
 max_steps int NULL,
 current_step int NULL,
@@ -100,7 +100,7 @@ CREATE TABLE notificationstore_demand_category (
 id_demand_category int AUTO_INCREMENT,
 code varchar(50) default '' NOT NULL,
 label long varchar NOT NULL,
-is_default SMALLINT NOT NULL default 0,
+is_default SMALLINT default 0 NOT NULL,
 PRIMARY KEY (id_demand_category)
 );
 

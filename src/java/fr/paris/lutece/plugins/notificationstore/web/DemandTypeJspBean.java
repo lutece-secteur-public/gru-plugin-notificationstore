@@ -72,6 +72,8 @@ public class DemandTypeJspBean extends AbstractJspBean<Integer, DemandType>
 
     // Parameters
     private static final String PARAMETER_ID_DEMANDTYPE = "id";
+    private static final String PARAMETER_ID_DEMAND_TYPE = "id_demand_type";
+    private static final String PARAMETER_APP_CODE = "app_code";
 
     // Properties for page titles
     private static final String PROPERTY_PAGE_TITLE_MANAGE_DEMANDTYPES = "notificationstore.manage_demandtypes.pageTitle";
@@ -109,6 +111,7 @@ public class DemandTypeJspBean extends AbstractJspBean<Integer, DemandType>
 
     // Errors
     private static final String ERROR_RESOURCE_NOT_FOUND = "Resource not found";
+    private static final String ERROR_DEMANDTYPE_IMMUTABLE_FIELDS = "notificationstore.error.demandtype.immutableFields";
 
     // Session variable to store working values
     private DemandType _demandtype;
@@ -292,6 +295,20 @@ public class DemandTypeJspBean extends AbstractJspBean<Integer, DemandType>
         if ( !SecurityTokenService.getInstance( ).validate( request, ACTION_MODIFY_DEMANDTYPE ) )
         {
             throw new AccessDeniedException( "Invalid security token" );
+        }
+
+        // The demand type id and the application code cannot be modified
+        DemandType demandTypeStored = DemandTypeHome.findByPrimaryKey( _demandtype.getId( ) )
+                .orElseThrow( ( ) -> new AppException( ERROR_RESOURCE_NOT_FOUND ) );
+
+        if ( !Objects.equals( request.getParameter( PARAMETER_ID_DEMAND_TYPE ), demandTypeStored.getIdDemandType( ) )
+                || !Objects.equals( request.getParameter( PARAMETER_APP_CODE ), demandTypeStored.getAppCode( ) ) )
+        {
+            _demandtype.setIdDemandType( demandTypeStored.getIdDemandType( ) );
+            _demandtype.setAppCode( demandTypeStored.getAppCode( ) );
+            addError( ERROR_DEMANDTYPE_IMMUTABLE_FIELDS, getLocale( ) );
+
+            return redirect( request, VIEW_MODIFY_DEMANDTYPE, PARAMETER_ID_DEMANDTYPE, _demandtype.getId( ) );
         }
 
         // Check constraints
